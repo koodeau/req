@@ -48,6 +48,7 @@ Date: Fri, 06 Nov 2026 12:00:00 GMT
   - [Shell quoting tips](#shell-quoting-tips)
   - [Roadmap](#roadmap)
   - [Project layout](#project-layout)
+  - [CI](#ci)
   - [Releasing](#releasing)
   - [License](#license)
 
@@ -65,6 +66,22 @@ Date: Fri, 06 Nov 2026 12:00:00 GMT
 - **No dependencies.** Standard library only, one static binary.
 
 ## Install
+
+Pick whichever fits your platform.
+
+**Homebrew (macOS / Linux):**
+
+```sh
+brew tap koodeau/tap
+brew install --cask req
+```
+
+**Scoop (Windows):**
+
+```powershell
+scoop bucket add req https://github.com/koodeau/scoop-req
+scoop install req
+```
 
 **Prebuilt binaries.** Download the archive for your platform from the [Releases page](https://github.com/koodeau/req/releases). Builds are published for Linux, macOS and Windows on amd64 and arm64, along with a `checksums.txt` file.
 
@@ -334,6 +351,7 @@ Your shell sees the command before `req` does, and some characters mean somethin
 - [ ] Shell completions
 - [ ] Unit tests for the path parser and body builder
 - [x] Release binaries (GitHub Actions + GoReleaser)
+- [x] Homebrew cask and Scoop bucket publishing
 
 Ideas and bug reports are welcome on the [issue tracker](https://github.com/koodeau/req/issues).
 
@@ -341,14 +359,26 @@ Ideas and bug reports are welcome on the [issue tracker](https://github.com/kood
 
 ```
 .
-├── main.go      # flag parsing and entry point
-├── request.go   # items → HTTP request, sending, bodies (JSON, form, multipart)
-├── jsonpath.go  # nested key paths and the ordered JSON tree
-├── render.go    # colors and response/body formatting
-├── help.go      # colored help, usage errors and runtime errors
+├── .github/workflows/
+│   ├── ci.yml          # format, vet, matrix build/test, goreleaser check
+│   └── release.yml     # tag-triggered GoReleaser publish
+├── .goreleaser.yaml    # binaries, archives, Homebrew cask, Scoop bucket
+├── main.go             # flag parsing and entry point
+├── request.go          # items → HTTP request, sending, bodies (JSON, form, multipart)
+├── jsonpath.go         # nested key paths and the ordered JSON tree
+├── render.go           # colors and response/body formatting
+├── help.go             # colored help, usage errors and runtime errors
 ├── go.mod
 └── README.md
 ```
+
+## CI
+
+Pull requests and pushes to `main` run [`.github/workflows/ci.yml`](.github/workflows/ci.yml):
+
+- **Format, vet & smoke test** — `gofmt`, `go vet`, a local build, and a quick `--version` / `--help` / usage-exit check
+- **Build & test** — `go build` and `go test` on Ubuntu, macOS and Windows against Go 1.21 and the latest stable release
+- **Validate release config** — `goreleaser check` against `.goreleaser.yaml`
 
 ## Releasing
 
@@ -359,7 +389,21 @@ git tag v0.2.0
 git push origin v0.2.0
 ```
 
-The workflow cross-compiles the binaries, packages them (`.tar.gz`, or `.zip` on Windows), generates `checksums.txt` and a changelog from the commit messages, and publishes everything to the Releases page. Tags with a suffix such as `v0.2.0-rc1` are marked as pre-releases. The version string is injected at build time, so `req --version` reports the tag.
+The [release workflow](.github/workflows/release.yml) then:
+
+1. Cross-compiles static binaries for Linux, macOS and Windows (`amd64` and `arm64`)
+2. Packages them (`.tar.gz`, or `.zip` on Windows), generates `checksums.txt`, and writes a changelog from commit messages (skipping `docs:`, `test:`, `chore:` and `ci:` prefixes)
+3. Publishes a GitHub Release (tags with a suffix such as `v0.2.0-rc1` are marked as pre-releases)
+4. Updates the [Homebrew tap](https://github.com/koodeau/homebrew-tap) cask and the [Scoop bucket](https://github.com/koodeau/scoop-req)
+
+The version string is injected at build time, so `req --version` reports the tag.
+
+**Secrets required** on the repository (in addition to the default `GITHUB_TOKEN`):
+
+| Secret                 | Purpose                                              |
+| ---------------------- | ---------------------------------------------------- |
+| `HOMEBREW_TAP_TOKEN`   | Push access to `koodeau/homebrew-tap`                |
+| `SCOOP_BUCKET_TOKEN`   | Push access to `koodeau/scoop-req`                   |
 
 ## License
 
