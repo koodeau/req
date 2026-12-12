@@ -39,3 +39,25 @@ changelog:
 
 release:
   prerelease: auto
+
+homebrew_casks:
+  - name: req
+    repository:
+      owner: koodeau
+      name: homebrew-tap
+      branch: main
+      token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
+    homepage: "https://github.com/koodeau/req"
+    description: "A tiny HTTP client for the terminal"
+    license: MIT
+
+scoops:
+  - name: req
+    repository:
+      owner: koodeau
+      name: scoop-req
+      branch: main
+      token: "{{ .Env.SCOOP_BUCKET_TOKEN }}"
+    homepage: "https://github.com/koodeau/req"
+    description: "A tiny HTTP client for the terminal"
+    license: MIT
